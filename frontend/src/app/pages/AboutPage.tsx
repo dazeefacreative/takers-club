@@ -6,8 +6,8 @@ import { Reveal } from "@/app/components/motion/Reveal";
 import { MotionLink, arrowShiftVariants, tapScale } from "@/app/components/motion/primitives";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { BRAND } from "@/lib/brand";
-import groupImage from "@/imports/lifestyle-group.webp";
-import capImage from "@/imports/lifestyle-cap.webp";
+import groupImage from "@/imports/takers-group-image.jpg";
+import capImage from "@/imports/takers-group-image-2.jpg";
 
 const values = [
   { title: "Fewer, better pieces", body: "Durable fabrics and thoughtful fits — staples made to stay in rotation, not to be replaced next season." },

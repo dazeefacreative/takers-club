@@ -8,7 +8,7 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import api from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 import logoSrc from "@/imports/takers-logo.png";
-import sideImage from "@/imports/lifestyle-cap.webp";
+import sideImage from "@/imports/takers-hero-image.jpg";
 
 const solidButtonVariants = {
   rest: { backgroundColor: "#000000" },
@@ -57,7 +57,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex">
       <div className="hidden md:block w-1/2 relative overflow-hidden bg-muted">
-        <img src={sideImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={sideImage} alt="" className="absolute grayscale inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-black/25" />
       </div>
 

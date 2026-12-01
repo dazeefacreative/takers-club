@@ -10,7 +10,7 @@ import { useDocumentTitle } from "@/lib/useDocumentTitle";
 import { BRAND } from "@/lib/brand";
 import api from "@/lib/api";
 import { getImageUrl } from "@/lib/media";
-import heroImage from "@/imports/hero-blue-tee.webp";
+import heroImage from "@/imports/takers-hero-image.jpg";
 
 const HERO_VIDEO_CACHE_KEY = "tc-hero-video-url";
 
