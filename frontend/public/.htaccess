@@ -18,6 +18,13 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Send social-preview crawlers to the API's product metadata endpoint.
+  # Normal visitors continue to the React SPA unchanged.
+  RewriteCond %{REQUEST_URI} ^/product/[^/]+/?$ [NC]
+  RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|Facebot|Twitterbot|LinkedInBot|WhatsApp|Slackbot|Discordbot|TelegramBot|Pinterest|SkypeUriPreview|Embedly|vkShare) [NC]
+  RewriteRule ^product/([^/]+)/?$ https://api.takersclub.store/api/share/product/$1 [R=302,L]
+
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
