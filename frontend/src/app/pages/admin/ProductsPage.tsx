@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { Plus, Pencil, Eye, EyeOff, Trash2 } from "lucide-react";
+import { Plus, Pencil, Ban, Eye, Trash2 } from "lucide-react";
 import api from "@/lib/api";
 import { getImageUrl } from "@/lib/media";
 import { Reveal } from "@/app/components/motion/Reveal";
@@ -37,6 +37,9 @@ export default function AdminProductsPage() {
   const [deleteError, setDeleteError] = useState("");
   const [deleteMessage, setDeleteMessage] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [updatingProductId, setUpdatingProductId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
     const dialog = deleteDialogRef.current;
@@ -53,9 +56,23 @@ export default function AdminProductsPage() {
 
   useEffect(() => { load(); }, []);
 
-  const toggleActive = async (id: number, current: boolean) => {
-    await api.put(`/products/${id}`, { is_active: current ? 0 : 1 });
-    load();
+  const updateAvailability = async (product: any) => {
+    const markingSoldOut = !!product.is_active;
+    setUpdatingProductId(product.id);
+    setActionError("");
+    setActionMessage("");
+    try {
+      await api.put(`/products/${product.id}`, markingSoldOut ? { tag: "Sold Out" } : { is_active: 1 });
+      setProducts((current) => current.map((item) => item.id === product.id
+        ? markingSoldOut ? { ...item, tag: "Sold Out" } : { ...item, is_active: 1 }
+        : item));
+      setActionMessage(markingSoldOut ? `${product.name} marked as sold out.` : `${product.name} activated.`);
+    } catch (err: any) {
+      console.error("Failed to update product availability:", err);
+      setActionError(err.response?.data?.error || "Could not update product.");
+    } finally {
+      setUpdatingProductId(null);
+    }
   };
 
   const permanentlyDelete = async (event: FormEvent<HTMLFormElement>) => {
@@ -132,11 +149,19 @@ export default function AdminProductsPage() {
                       initial="rest" whileHover="hover" whileTap={tapScaleSm} variants={ghostHoverVariants}>
                       <Pencil size={14} />
                     </MotionLink>
-                    <MotionButton onClick={() => toggleActive(p.id, p.is_active)}
-                      title={p.is_active ? "Deactivate" : "Activate"}
-                      initial="rest" whileHover="hover" whileTap={tapScaleSm} variants={dangerHoverVariants}>
-                      {p.is_active ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </MotionButton>
+                    {p.is_active && p.tag === "Sold Out" ? (
+                      <span title="Sold out" aria-label={`${p.name} is sold out`} className="text-muted-foreground">
+                        <Ban size={14} />
+                      </span>
+                    ) : (
+                      <MotionButton onClick={() => updateAvailability(p)}
+                        title={p.is_active ? "Set to sold out" : "Activate"}
+                        aria-label={p.is_active ? `Set ${p.name} to sold out` : `Activate ${p.name}`}
+                        disabled={updatingProductId === p.id}
+                        initial="rest" whileHover="hover" whileTap={tapScaleSm} variants={dangerHoverVariants}>
+                        {p.is_active ? <Ban size={14} /> : <Eye size={14} />}
+                      </MotionButton>
+                    )}
                     <MotionButton onClick={() => {
                       setDeleteTarget(p);
                       setDeletePassword("");
@@ -157,6 +182,8 @@ export default function AdminProductsPage() {
       )}
 
       {deleteMessage && <p role="status" className="text-green-700 text-xs mt-5">{deleteMessage}</p>}
+      {actionMessage && <p role="status" className="text-green-700 text-xs mt-5">{actionMessage}</p>}
+      {actionError && <p role="alert" className="text-red-600 text-xs mt-5">{actionError}</p>}
 
       <dialog ref={deleteDialogRef} aria-labelledby="delete-product-title" aria-describedby="delete-product-description"
         onClose={() => {

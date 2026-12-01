@@ -13,7 +13,7 @@ import { SiteFooter } from "@/app/components/layout/SiteFooter";
 
 interface StoreCategory { id: number; name: string; slug: string; }
 
-const TAGS = ["New", "Limited", "Bestseller", "Sale"];
+const TAGS = ["New", "Limited", "Bestseller", "Sale", "Sold Out"];
 
 const breadcrumbVariants = {
   rest: { color: "var(--muted-foreground)" },

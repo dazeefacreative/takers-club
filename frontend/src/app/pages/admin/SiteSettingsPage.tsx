@@ -66,8 +66,8 @@ export default function SiteSettingsPage() {
     }
     try {
       const { w, h } = await readVideoDims(file);
-      if (h >= w) {
-        setHeroError(`Video must be landscape orientation. Got ${w}x${h}.`);
+      if (w >= h) {
+        setHeroError(`Video must be landscape portrait. Got ${w}x${h}.`);
         return;
       }
     } catch {
@@ -126,7 +126,7 @@ export default function SiteSettingsPage() {
           Homepage Hero Video
         </h2>
         <p className="text-xs text-muted-foreground mb-4">
-          Optional. Plays in place of the hero photo on the homepage (right-hand panel). .webm or .mp4, max 5MB, landscape orientation (around 5:4 works best — edges are cropped to fit).
+          Upload a video for the homepage hero section (right-hand panel). .webm or .mp4, max 5MB, portrait orientation (around 4:6 works best — edges are cropped to fit).
         </p>
 
         {(heroPreview || heroVideoUrl) && (

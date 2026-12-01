@@ -55,6 +55,7 @@ export default function ProductPage() {
 
   const sellsByColor = COLOR_CATEGORY_SLUGS.has(product?.category_slug ?? "");
   const availableSizes = product?.sizes?.filter((s: any) => s.stock_quantity > 0) || [];
+  const isSoldOut = product?.tag === "Sold Out" || availableSizes.length === 0;
 
   useEffect(() => {
     if (!selectedSize && availableSizes.length) {
@@ -70,6 +71,7 @@ export default function ProductPage() {
   }, [product]);
 
   const handleAddToCart = async () => {
+    if (isSoldOut) return;
     if (!selectedSize) { setSizeError(true); return; }
     setAdding(true);
     const primaryImage = product.images?.find((img: any) => img.is_primary)?.image_url || product.images?.[0]?.image_url;
@@ -101,12 +103,12 @@ export default function ProductPage() {
         url: window.location.href,
         priceCurrency: "NGN",
         price: product.price,
-        availability: availableSizes.length > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        availability: isSoldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
       },
     });
     document.head.appendChild(script);
     return () => { document.head.removeChild(script); };
-  }, [product]);
+  }, [product, isSoldOut]);
 
   if (loading) {
     return (
@@ -248,11 +250,11 @@ export default function ProductPage() {
 
             {/* Actions */}
             <div className="flex gap-3 mb-8">
-              <MotionButton onClick={handleAddToCart} disabled={adding || !availableSizes.length}
-                initial="rest" whileHover={adding ? undefined : "hover"} whileTap={adding ? undefined : tapScaleLg}
+              <MotionButton onClick={handleAddToCart} disabled={adding || isSoldOut}
+                initial="rest" whileHover={adding || isSoldOut ? undefined : "hover"} whileTap={adding || isSoldOut ? undefined : tapScaleLg}
                 variants={addToBagVariants}
                 className="flex-1 flex items-center justify-center gap-3 text-primary-foreground py-4 text-xs tracking-widest uppercase font-semibold disabled:opacity-50">
-                {adding ? "Adding…" : (
+                {adding ? "Adding…" : isSoldOut ? "Sold Out" : (
                   <><Plus size={12} /> Add to cart</>
                 )}
               </MotionButton>

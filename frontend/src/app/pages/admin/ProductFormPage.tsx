@@ -167,11 +167,6 @@ export default function ProductFormPage() {
     }
     setError("");
 
-    if (sellsByColor ? !colorStocks.some((c) => c.stock > 0) : !sizes.some((s) => s.stock > 0)) {
-      setError(`Add stock for at least one ${sellsByColor ? "color" : "size"} before publishing.`);
-      return;
-    }
-
     if (existingImages.length === 0 && images.length === 0) {
       setError("Add at least one product image before publishing.");
       return;
@@ -179,6 +174,15 @@ export default function ProductFormPage() {
 
     if (images.some((image) => image.size > MAX_PRODUCT_IMAGE_SIZE)) {
       setError("Each product image must be 2 MB or smaller.");
+      return;
+    }
+
+    const hasStock = sellsByColor
+      ? colorStocks.some((color) => color.stock > 0)
+      : sizes.some((size) => size.stock > 0);
+    if (!hasStock && !window.confirm(
+      "This product has no stock available in any size or color. Customers will not be able to add it to their cart. Save anyway?"
+    )) {
       return;
     }
 
@@ -255,6 +259,7 @@ export default function ProductFormPage() {
                 <option value="Limited">Limited</option>
                 <option value="Bestseller">Bestseller</option>
                 <option value="Sale">Sale</option>
+                <option value="Sold Out">Sold Out</option>
               </select>
             </div>
           </div>
@@ -362,14 +367,6 @@ export default function ProductFormPage() {
             </div>
           )}
         </section>
-
-        {/* Visibility */}
-        <div className="flex items-center gap-3">
-          <input type="checkbox" id="active" checked={form.is_active}
-            onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))}
-            className="w-4 h-4" />
-          <label htmlFor="active" className="text-sm">Product is active and visible in store</label>
-        </div>
 
         {error && <p className="text-red-500 text-sm">{error}</p>}
 

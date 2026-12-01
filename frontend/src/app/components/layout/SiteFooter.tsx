@@ -47,6 +47,13 @@ export function SiteFooter() {
             </MotionA>
           )}
         </div>
+        <p className="pt-20 text-start md:text-center text-[8px] md:text-[10px] tracking-widest uppercase">
+          <MotionA 
+            href="https://portfolio.dazeefa.com" target="_blank" rel="noreferrer" 
+            initial={{color: "rgba(255,255,255,0.30)"}} whileHover={{color: "rgba(255,255,255,0.60)"}} >
+            Designed & Built by Dazeefa Creative
+          </MotionA>
+        </p>      
       </div>
     </footer>
   );
