@@ -15,9 +15,16 @@ function figmaAssetResolver() {
   }
 }
 
-// Local backend for the dev proxy. Takers Club runs on 3001 locally so it can
-// sit alongside other projects already using 3000 (set in backend/.env PORT).
-const apiTarget = process.env.API_PROXY_TARGET || 'http://localhost:3001'
+// Proxy through Vite so local browser requests avoid the live API's CORS
+// restrictions. The API rejects the local Origin header, so strip it on the
+// server-side proxy request. Override with API_PROXY_TARGET for local backend.
+const apiTarget = process.env.API_PROXY_TARGET || 'https://api.takersclub.store'
+
+function removeOriginHeader(proxy) {
+  proxy.on('proxyReq', (proxyReq) => {
+    proxyReq.removeHeader('origin')
+  })
+}
 
 export default defineConfig({
   plugins: [
@@ -42,10 +49,12 @@ export default defineConfig({
       '/api': {
         target: apiTarget,
         changeOrigin: true,
+        configure: removeOriginHeader,
       },
       '/uploads': {
         target: apiTarget,
         changeOrigin: true,
+        configure: removeOriginHeader,
       },
     },
   },

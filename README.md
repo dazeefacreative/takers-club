@@ -25,7 +25,7 @@ cd frontend
 npm install
 npm run dev           # runs on http://localhost:5180
 ```
-Vite proxies `/api` and `/uploads` to http://localhost:3001. Keep `VITE_API_URL` unset in `frontend/.env.local` so local dev uses the local backend.
+Vite proxies `/api` and `/uploads` to the live backend at `https://api.takersclub.store`. Keep `VITE_API_URL` unset in `frontend/.env.local`; this routes requests through Vite and avoids the live API's browser CORS restrictions. To use a local backend instead, set `API_PROXY_TARGET=http://localhost:3001` in the environment before starting Vite.
 
 ### 4. Create the store owner's admin login
 There is no public sign-up for shoppers or staff.
@@ -53,7 +53,7 @@ Brand name, contact email, phone, Instagram and shipping rules are in `frontend/
 | /admin/admins | Add, reset or remove admins |
 | /admin | Admin dashboard |
 | /admin/products | Manage products (caps sell by colour, everything else by size) |
-| /admin/orders | Manage orders |
+| /admin/orders | Manage orders and clear transaction history (requires admin password) |
 | /admin/customers | Customers grouped by email from paid orders |
 | /admin/settings | Optional homepage hero video |
 

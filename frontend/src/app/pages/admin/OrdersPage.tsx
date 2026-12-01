@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { motion } from "framer-motion";
 import api from "@/lib/api";
 import { Reveal } from "@/app/components/motion/Reveal";
@@ -27,6 +27,19 @@ export default function AdminOrdersPage() {
   const [loading, setLoading]     = useState(true);
   const [filterStatus, setFilter] = useState("");
   const [expanded, setExpanded]   = useState<number | null>(null);
+  const clearDialogRef = useRef<HTMLDialogElement>(null);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
+  const [clearPassword, setClearPassword] = useState("");
+  const [clearError, setClearError] = useState("");
+  const [clearMessage, setClearMessage] = useState("");
+  const [clearing, setClearing] = useState(false);
+
+  useEffect(() => {
+    const dialog = clearDialogRef.current;
+    if (!dialog) return;
+    if (clearDialogOpen && !dialog.open) dialog.showModal();
+    if (!clearDialogOpen && dialog.open) dialog.close();
+  }, [clearDialogOpen]);
 
   const load = () => {
     const params: any = { limit: 50 };
@@ -43,6 +56,25 @@ export default function AdminOrdersPage() {
     load();
   };
 
+  const clearHistory = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setClearing(true);
+    setClearError("");
+    try {
+      const { data } = await api.delete("/admin/orders", { data: { password: clearPassword } });
+      setOrders([]);
+      setFilter("");
+      setExpanded(null);
+      setClearPassword("");
+      setClearMessage(`Transaction history cleared. ${data.deleted_count} orders deleted.`);
+      setClearDialogOpen(false);
+    } catch (err: any) {
+      setClearError(err.response?.data?.error || "Could not clear transaction history.");
+    } finally {
+      setClearing(false);
+    }
+  };
+
   return (
     <div className="p-4 md:p-8">
       <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
@@ -50,25 +82,69 @@ export default function AdminOrdersPage() {
           <h1 className="text-2xl font-normal tracking-tight" style={{ fontFamily: "var(--font-display)" }}>Orders</h1>
           <p className="text-muted-foreground text-xs tracking-widest uppercase mt-1">{orders.length} orders</p>
         </div>
-        {/* Status filter */}
-        <div className="flex gap-2 flex-wrap">
-          {["", ...STATUSES].map((s) => {
-            const isActive = filterStatus === s;
-            return (
-              <motion.button key={s}
-                onClick={() => setFilter(s)}
-                initial={false}
-                animate={isActive ? pillSelected : pillRestUnselected}
-                whileHover={isActive ? undefined : pillHover}
-                whileTap={tapScaleSm}
-                transition={{ duration: 0.2 }}
-                className="px-3 py-1.5 text-[10px] tracking-widest uppercase border">
-                {s || "All"}
-              </motion.button>
-            );
-          })}
+        <div className="flex gap-3 flex-wrap items-center">
+          {/* Status filter */}
+          <div className="flex gap-2 flex-wrap">
+            {["", ...STATUSES].map((s) => {
+              const isActive = filterStatus === s;
+              return (
+                <motion.button key={s}
+                  onClick={() => setFilter(s)}
+                  initial={false}
+                  animate={isActive ? pillSelected : pillRestUnselected}
+                  whileHover={isActive ? undefined : pillHover}
+                  whileTap={tapScaleSm}
+                  transition={{ duration: 0.2 }}
+                  className="px-3 py-1.5 text-[10px] tracking-widest uppercase border">
+                  {s || "All"}
+                </motion.button>
+              );
+            })}
+          </div>
+          <button type="button" onClick={() => {
+            setClearMessage("");
+            setClearPassword("");
+            setClearError("");
+            setClearDialogOpen(true);
+          }} className="px-3 py-1.5 text-[10px] tracking-widest uppercase border border-red-600 text-red-600">
+            Clear history
+          </button>
+          <dialog ref={clearDialogRef} aria-labelledby="clear-history-title" aria-describedby="clear-history-description"
+            onClose={() => {
+              setClearDialogOpen(false);
+              setClearPassword("");
+              setClearError("");
+            }}
+            onCancel={(event) => { event.preventDefault(); setClearDialogOpen(false); }}
+            className="fixed left-1/2 top-1/2 m-0 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50">
+            <h2 id="clear-history-title" className="text-lg font-semibold">Clear transaction history?</h2>
+            <p id="clear-history-description" className="text-muted-foreground text-sm mt-2 mb-5">
+              This permanently deletes all orders, including their item details, regardless of the current status filter. Enter your admin password to continue.
+            </p>
+            <form onSubmit={clearHistory}>
+              <label htmlFor="clear-history-password" className="block text-xs font-medium mb-2">
+                Current admin password
+              </label>
+              <input id="clear-history-password" type="password" required autoComplete="current-password"
+                value={clearPassword} onChange={(event) => setClearPassword(event.target.value)}
+                className="w-full border border-border px-3 py-2.5 text-[16px] md:text-sm bg-transparent focus:outline-none focus:border-foreground" />
+              {clearError && <p role="alert" className="text-red-600 text-xs mt-3">{clearError}</p>}
+              <div className="flex flex-col-reverse gap-2 mt-5 sm:flex-row sm:justify-end">
+                <button type="button" onClick={() => setClearDialogOpen(false)} disabled={clearing}
+                  className="border border-border px-4 py-2 text-sm disabled:opacity-50">
+                  Cancel
+                </button>
+                <button type="submit" disabled={clearing || !clearPassword}
+                  className="bg-red-600 text-white px-4 py-2 text-sm font-medium disabled:opacity-50">
+                  {clearing ? "Clearing…" : "Delete all orders"}
+                </button>
+              </div>
+            </form>
+          </dialog>
         </div>
       </div>
+
+      {clearMessage && <p role="status" className="text-green-700 text-xs mb-5">{clearMessage}</p>}
 
       {loading ? (
         <div className="space-y-3">{[...Array(5)].map((_, i) => <div key={i} className="h-14 bg-secondary animate-pulse" />)}</div>

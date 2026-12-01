@@ -1,6 +1,7 @@
 const express = require("express");
 const db = require("../config/db");
 const { authenticate, adminOnly } = require("../middleware/auth");
+const bcrypt = require("bcryptjs");
 const router = express.Router();
 
 // All admin routes require auth + admin role
@@ -73,6 +74,30 @@ router.get("/orders", async (req, res) => {
 
   const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM orders WHERE ${where}`, params);
   res.json({ orders, total, page: Number(page) });
+});
+
+// ─── DELETE /api/admin/orders ─────────────────────────────────
+router.delete("/orders", async (req, res) => {
+  const { password } = req.body || {};
+  if (typeof password !== "string" || !password) {
+    return res.status(400).json({ error: "Current password is required." });
+  }
+
+  try {
+    const [[admin]] = await db.query(
+      "SELECT password_hash FROM users WHERE id = ? AND role = 'admin'",
+      [req.user.id]
+    );
+    if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      return res.status(403).json({ error: "Current password is incorrect." });
+    }
+
+    const [result] = await db.query("DELETE FROM orders");
+    res.json({ deleted_count: result.affectedRows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not clear transaction history." });
+  }
 });
 
 // ─── GET /api/admin/orders/:id ────────────────────────────────
@@ -150,7 +175,6 @@ router.get("/customers", async (req, res) => {
 });
 
 // ─── ADMINS (store staff who can sign in) ─────────────────────
-const bcrypt = require("bcryptjs");
 const MIN_PASSWORD = 10;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
