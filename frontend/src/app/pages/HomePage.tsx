@@ -15,12 +15,12 @@ import heroImage from "@/imports/hero-blue-tee.webp";
 const HERO_VIDEO_CACHE_KEY = "tc-hero-video-url";
 
 const shopButtonVariants = {
-  rest: { backgroundColor: "#000000" },
-  hover: { backgroundColor: "#2b2b2b" },
+  rest: { backgroundColor: "#ffffff" },
+  hover: { backgroundColor: "#e5e5e5" },
 };
 
 export default function HomePage() {
-  useDocumentTitle("Home", `${BRAND.name}: ${BRAND.tagline} Hoodies, shirts and caps designed in small runs.`);
+  useDocumentTitle("Home", `${BRAND.name}: ${BRAND.tagline} Streetwear made for your everyday rotation.`);
 
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
@@ -53,30 +53,8 @@ export default function HomePage() {
       <SiteHeader />
 
       {/* Hero */}
-      <section className="grid md:grid-cols-[44.6%_1fr] md:min-h-[min(47vw,680px)]">
-        <div className="bg-[var(--cream)] flex flex-col justify-center px-6 md:px-[4.2vw] py-14 md:py-12 order-2 md:order-1">
-          <motion.h1
-            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: "easeOut" }}
-            className="font-display font-normal text-[64px] md:text-[clamp(56px,6.4vw,92px)] leading-[0.86] tracking-[-0.02em] mb-8 md:mb-10">
-            Wear<br />your<br />own<br />crown.
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15, ease: "easeOut" }}
-            className="font-display text-[15px] leading-[1.35] max-w-[420px] mb-10">
-            Considered staples for moving through the world on your own terms. Designed in small runs, made to stay in rotation.
-          </motion.p>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}>
-            <MotionLink to="/shop"
-              initial="rest" whileHover="hover" whileTap={tapScale}
-              variants={shopButtonVariants}
-              className="inline-flex items-center gap-6 text-white px-6 h-[54px] text-[13px] font-medium">
-              Shop the collection
-              <motion.span variants={arrowShiftVariants} className="flex"><ArrowRight size={12} /></motion.span>
-            </MotionLink>
-          </motion.div>
-        </div>
-
-        <div className="relative overflow-hidden bg-muted min-h-[62vh] md:min-h-0 order-1 md:order-2">
+      <section className="relative min-h-[72vh] md:min-h-[min(82vh,820px)] flex items-center overflow-hidden bg-black text-white">
+        <div className="absolute inset-0">
           {heroVideoUrl ? (
             <video key={heroVideoUrl} autoPlay muted loop playsInline poster={heroImage}
               className="absolute inset-0 w-full h-full object-cover">
@@ -90,6 +68,29 @@ export default function HomePage() {
               className="absolute inset-0 w-full h-full object-cover object-[60%_30%]"
             />
           )}
+        </div>
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-black/10" />
+
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-[4.2vw] py-16 md:py-20">
+          <motion.h1
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: "easeOut" }}
+            className="font-display font-normal text-[clamp(56px,9vw,120px)] leading-[0.88] tracking-[-0.02em] mb-8 md:mb-10">
+            Wear your<br />own crown.
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15, ease: "easeOut" }}
+            className="font-display text-[15px] leading-[1.35] max-w-[420px] mb-10 text-white/90">
+            Considered staples for moving through the world on your own terms. Designed in small runs, made to stay in rotation.
+          </motion.p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}>
+            <MotionLink to="/shop"
+              initial="rest" whileHover="hover" whileTap={tapScale}
+              variants={shopButtonVariants}
+              className="inline-flex items-center gap-6 text-black px-6 h-[54px] text-[13px] font-medium">
+              Shop the collection
+              <motion.span variants={arrowShiftVariants} className="flex"><ArrowRight size={12} /></motion.span>
+            </MotionLink>
+          </motion.div>
         </div>
       </section>
 

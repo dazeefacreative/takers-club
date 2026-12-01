@@ -6,7 +6,7 @@ import api from "@/lib/api";
 import { getImageUrl } from "@/lib/media";
 import { MotionButton, tapScale, tapScaleSm } from "@/app/components/motion/primitives";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { COLOR_CATEGORY_SLUG } from "@/lib/constants";
+import { COLOR_CATEGORY_SLUGS } from "@/lib/constants";
 
 const cancelButtonVariants = {
   rest: { backgroundColor: "rgba(0,0,0,0)" },
@@ -24,6 +24,7 @@ const uploadLabelVariants = {
 };
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+const MAX_PRODUCT_IMAGE_SIZE = 2 * 1024 * 1024;
 
 interface SizeStock { size: string; stock: number; }
 interface ColorStock { name: string; hex: string; stock: number; }
@@ -68,9 +69,10 @@ export default function ProductFormPage() {
   const [loading, setLoading] = useState(false);
   const [loadingProduct, setLoadingProduct] = useState(isEdit);
   const [error, setError] = useState("");
+  const [oversizedImageNames, setOversizedImageNames] = useState<string[]>([]);
 
   const selectedCategory = categories.find((c) => String(c.id) === String(form.category_id));
-  const sellsByColor = selectedCategory?.slug === COLOR_CATEGORY_SLUG;
+  const sellsByColor = COLOR_CATEGORY_SLUGS.has(selectedCategory?.slug ?? "");
 
   useEffect(() => {
     api.get("/categories").then(({ data }) => setCategories(data));
@@ -107,9 +109,15 @@ export default function ProductFormPage() {
 
   const handleFiles = (files: FileList | null) => {
     if (!files) return;
-    setError("");
+    const selected = Array.from(files);
+    const oversized = selected.filter((file) => file.size > MAX_PRODUCT_IMAGE_SIZE);
+    const validFiles = selected.filter((file) => file.size <= MAX_PRODUCT_IMAGE_SIZE);
+    setOversizedImageNames(oversized.map((file) => file.name));
+    setError(oversized.length
+      ? `Each product image must be 2 MB or smaller. Too large: ${oversized.map((file) => file.name).join(", ")}`
+      : "");
     const remainingSlots = Math.max(0, 8 - existingImages.length - images.length);
-    const arr = Array.from(files).slice(0, remainingSlots);
+    const arr = validFiles.slice(0, remainingSlots);
     setImages((prev) => [...prev, ...arr]);
     setNewPreviews((prev) => [...prev, ...arr.map((f) => URL.createObjectURL(f))]);
   };
@@ -153,6 +161,10 @@ export default function ProductFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (oversizedImageNames.length && existingImages.length === 0 && images.length === 0) {
+      setError(`Each product image must be smaller than 2 MB. Too large: ${oversizedImageNames.join(", ")}`);
+      return;
+    }
     setError("");
 
     if (sellsByColor ? !colorStocks.some((c) => c.stock > 0) : !sizes.some((s) => s.stock > 0)) {
@@ -162,6 +174,11 @@ export default function ProductFormPage() {
 
     if (existingImages.length === 0 && images.length === 0) {
       setError("Add at least one product image before publishing.");
+      return;
+    }
+
+    if (images.some((image) => image.size > MAX_PRODUCT_IMAGE_SIZE)) {
+      setError("Each product image must be 2 MB or smaller.");
       return;
     }
 
@@ -186,7 +203,9 @@ export default function ProductFormPage() {
       }
       navigate("/admin/products");
     } catch (err: any) {
-      setError(err.response?.data?.error || "Save failed");
+      setError(err.response?.status === 413
+        ? "Each product image must be 2 MB or smaller."
+        : err.response?.data?.error || "Save failed");
     } finally {
       setLoading(false);
     }
@@ -222,7 +241,7 @@ export default function ProductFormPage() {
               <input required type="number" placeholder="Price (₦)" value={form.price}
                 onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
                 className={inputCls} />
-              <select required value={form.category_id}
+              <select value={form.category_id}
                 onChange={(e) => setForm((f) => ({ ...f, category_id: e.target.value }))}
                 className={inputCls}>
                 <option value="">Category</option>
@@ -304,9 +323,9 @@ export default function ProductFormPage() {
           <motion.label initial="rest" whileHover="hover" variants={uploadLabelVariants}
             className="flex flex-col items-center justify-center border-2 border-dashed p-8 cursor-pointer">
             <Upload size={20} className="text-muted-foreground mb-2" />
-            <span className="text-xs text-muted-foreground">Click to upload images (max 8 — please keep each under 2MB)</span>
+            <span className="text-xs text-muted-foreground">Click to upload up to 8 images (2 MB maximum each)</span>
             <input type="file" multiple accept="image/*" className="hidden"
-              onChange={(e) => handleFiles(e.target.files)} />
+              onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} />
           </motion.label>
           {(existingImages.length > 0 || newPreviews.length > 0) && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">

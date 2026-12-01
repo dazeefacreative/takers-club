@@ -12,7 +12,7 @@ import { BRAND } from "@/lib/brand";
 
 import { MotionLink, MotionButton, ghostHoverVariants, tapScale, tapScaleSm, tapScaleLg } from "@/app/components/motion/primitives";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { COLOR_CATEGORY_SLUG } from "@/lib/constants";
+import { COLOR_CATEGORY_SLUGS } from "@/lib/constants";
 
 const thumbRest = { borderColor: "rgba(0,0,0,0)" };
 const thumbHover = { borderColor: "var(--border)" };
@@ -53,7 +53,7 @@ export default function ProductPage() {
     ? product.images.map((img: any) => getImageUrl(img.image_url))
     : [];
 
-  const sellsByColor = product?.category_slug === COLOR_CATEGORY_SLUG;
+  const sellsByColor = COLOR_CATEGORY_SLUGS.has(product?.category_slug ?? "");
   const availableSizes = product?.sizes?.filter((s: any) => s.stock_quantity > 0) || [];
 
   useEffect(() => {

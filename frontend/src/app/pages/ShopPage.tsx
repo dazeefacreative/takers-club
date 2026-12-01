@@ -7,15 +7,12 @@ import { Reveal } from "@/app/components/motion/Reveal";
 import { MotionLink, MotionButton, tapScale, tapScaleSm } from "@/app/components/motion/primitives";
 import { ProductCard, ProductGridSkeleton } from "@/app/components/ProductCard";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { CATEGORIES as STORE_CATEGORIES } from "@/lib/constants";
 import { BRAND } from "@/lib/brand";
 import { SiteHeader } from "@/app/components/layout/SiteHeader";
 import { SiteFooter } from "@/app/components/layout/SiteFooter";
 
-const CATEGORIES = [{ label: "All", slug: "" }, ...STORE_CATEGORIES];
-const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
-  STORE_CATEGORIES.map((c) => [c.slug, c.label])
-);
+interface StoreCategory { id: number; name: string; slug: string; }
+
 const TAGS = ["New", "Limited", "Bestseller", "Sale"];
 
 const breadcrumbVariants = {
@@ -47,13 +44,43 @@ export default function ShopPage() {
   const [page, setPage]             = useState(1);
   const [pages, setPages]           = useState(1);
   const [loading, setLoading]       = useState(true);
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState("");
   const [activeTag, setActiveTag]   = useState("");
   const [search, setSearch]         = useState(searchParams.get("search") || "");
   const [filterOpen, setFilterOpen] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    api.get<StoreCategory[]>("/categories")
+      .then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error("Invalid categories response");
+        if (active) setCategories(data);
+      })
+      .catch((err) => {
+        console.error("Failed to load shop categories:", err);
+        if (active) setCategoriesError("Categories could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (categoryParam === "cap" && categories.some((category) => category.slug === "baseball-caps")) {
+      navigate("/shop/baseball-caps", { replace: true });
+    }
+  }, [categoryParam, categories, navigate]);
+
   const activeCategory = categoryParam || "";
-  const activeLabel = CATEGORY_LABELS[activeCategory] || "All Products";
-  useDocumentTitle(activeLabel, `Shop the full ${BRAND.name} collection: hoodies, shirts and baseball caps.`);
+  const activeLabel = categories.find((category) => category.slug === activeCategory)?.name || "All Products";
+  const categoryFilters = [
+    { label: "All", slug: "" },
+    ...categories.map((category) => ({ label: category.name, slug: category.slug })),
+  ];
+  useDocumentTitle(activeLabel, `Shop the full ${BRAND.name} streetwear collection.`);
 
   useEffect(() => {
     const paramSearch = searchParams.get("search") || "";
@@ -108,7 +135,7 @@ export default function ShopPage() {
           {/* Row 1: category pills + tag filter toggle (full width) */}
           <div className="flex items-center gap-3 mb-3">
             <div className="flex flex-wrap gap-2 flex-1">
-              {CATEGORIES.map((c) => {
+              {categoryFilters.map((c) => {
                 const isActive = activeCategory === c.slug;
                 return (
                   <motion.button key={c.slug}
@@ -130,6 +157,8 @@ export default function ShopPage() {
               <SlidersHorizontal size={12} /> Filter
             </MotionButton>
           </div>
+          {categoriesLoading && <p className="text-muted-foreground text-xs mb-3">Loading categories…</p>}
+          {categoriesError && <p role="alert" className="text-red-600 text-xs mb-3">{categoriesError}</p>}
 
           {/* Row 2: search (full width) */}
           <form onSubmit={(e) => {

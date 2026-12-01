@@ -7,7 +7,7 @@ import { SiteHeader } from "@/app/components/layout/SiteHeader";
 import { SiteFooter } from "@/app/components/layout/SiteFooter";
 import { MotionLink, MotionButton, ghostHoverVariants, arrowShiftVariants, tapScale, tapScaleSm } from "@/app/components/motion/primitives";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { COLOR_CATEGORY_SLUG } from "@/lib/constants";
+import { COLOR_CATEGORY_SLUGS } from "@/lib/constants";
 import { BRAND } from "@/lib/brand";
 
 const solidButtonVariants = {
@@ -73,7 +73,7 @@ export default function CartPage() {
                   <div className="flex justify-between gap-4">
                     <div>
                       <p className="text-[10px] tracking-widest uppercase text-muted-foreground mb-1">
-                        {item.size && `${item.category_slug === COLOR_CATEGORY_SLUG ? "Color" : "Size"} ${item.size}`}
+                        {item.size && `${COLOR_CATEGORY_SLUGS.has(item.category_slug ?? "") ? "Color" : "Size"} ${item.size}`}
                       </p>
                       <MotionLink to={`/product/${item.slug}`} whileTap={tapScaleSm}>
                         <h3 className="font-wide text-[13px] font-medium">{item.name}</h3>

@@ -7,7 +7,7 @@ import api from "@/lib/api";
 import { getImageUrl } from "@/lib/media";
 import { MotionLink, MotionButton, arrowShiftVariants, tapScale, fadeHoverVariants } from "@/app/components/motion/primitives";
 import { useDocumentTitle } from "@/lib/useDocumentTitle";
-import { COLOR_CATEGORY_SLUG } from "@/lib/constants";
+import { COLOR_CATEGORY_SLUGS } from "@/lib/constants";
 import { BRAND } from "@/lib/brand";
 import logoSrc from "@/imports/takers-logo.png";
 
@@ -225,7 +225,7 @@ export default function CheckoutPage() {
                 <div className="min-w-0">
                   <p className="font-wide text-[12px] font-medium leading-snug">{item.name}</p>
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    {item.category_slug === COLOR_CATEGORY_SLUG ? "Color" : "Size"}: {item.size}
+                    {COLOR_CATEGORY_SLUGS.has(item.category_slug ?? "") ? "Color" : "Size"}: {item.size}
                   </p>
                 </div>
                 <p className="text-[13px] shrink-0">₦{(item.price * item.quantity).toLocaleString()}</p>

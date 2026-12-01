@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ShoppingCart, Search, Menu, X, ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { MotionLink, tapScaleSm } from "@/app/components/motion/primitives";
 import { useCart } from "@/app/context/CartContext";
-import { CATEGORIES } from "@/lib/constants";
+import api from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 import logoSrc from "@/imports/takers-logo.png";
+
+interface StoreCategory { id: number; name: string; slug: string; }
 
 const navLinkVariants = {
   rest: { opacity: 1 },
@@ -20,6 +22,26 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [categories, setCategories] = useState<StoreCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [categoriesError, setCategoriesError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.get<StoreCategory[]>("/categories")
+      .then(({ data }) => {
+        if (!Array.isArray(data)) throw new Error("Invalid categories response");
+        if (active) setCategories(data);
+      })
+      .catch((err) => {
+        console.error("Failed to load navigation categories:", err);
+        if (active) setCategoriesError("Categories could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setCategoriesLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -71,12 +93,20 @@ export function SiteHeader() {
                     transition={{ duration: 0.15 }}
                     className="absolute left-0 top-full pt-4">
                     <div className="bg-background border border-border py-2 min-w-[180px] shadow-sm">
-                      {CATEGORIES.map((c) => (
-                        <MotionLink key={c.slug} to={`/shop/${c.slug}`} onClick={() => setCollectionsOpen(false)}
-                          className="block px-4 py-2 text-[12px] hover:bg-secondary">
-                          {c.label}
-                        </MotionLink>
-                      ))}
+                      {categoriesLoading ? (
+                        <p className="px-4 py-2 text-[12px] text-muted-foreground">Loading categories…</p>
+                      ) : categoriesError ? (
+                        <p role="alert" className="px-4 py-2 text-[12px] text-red-600">{categoriesError}</p>
+                      ) : categories.length ? (
+                        categories.map((category) => (
+                          <MotionLink key={category.id} to={`/shop/${category.slug}`} onClick={() => setCollectionsOpen(false)}
+                            className="block px-4 py-2 text-[12px] hover:bg-secondary">
+                            {category.name}
+                          </MotionLink>
+                        ))
+                      ) : (
+                        <p className="px-4 py-2 text-[12px] text-muted-foreground">No categories available.</p>
+                      )}
                     </div>
                   </motion.div>
                 )}
@@ -111,13 +141,14 @@ export function SiteHeader() {
         <div className="md:hidden border-t border-border bg-background">
           <nav className="px-6 py-6 flex flex-col gap-4">
             {searchForm("flex w-full mb-2 h-10")}
-            {[{ label: "All products", to: "/shop" }, ...CATEGORIES.map((c) => ({ label: c.label, to: `/shop/${c.slug}` })), { label: "Contact", to: "/contact" }].map((link) => (
+            {[{ label: "All products", to: "/shop" }, ...categories.map((category) => ({ label: category.name, to: `/shop/${category.slug}` })), { label: "Contact", to: "/contact" }].map((link) => (
               <MotionLink key={link.to} to={link.to} whileTap={tapScaleSm}
                 className="font-display text-2xl border-b border-border pb-4"
                 onClick={() => setMenuOpen(false)}>
                 {link.label}
               </MotionLink>
             ))}
+            {categoriesError && <p role="alert" className="text-red-600 text-xs">{categoriesError}</p>}
           </nav>
         </div>
       )}
