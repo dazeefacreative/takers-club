@@ -222,7 +222,7 @@ export default function ProductFormPage() {
               <input required type="number" placeholder="Price (₦)" value={form.price}
                 onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
                 className={inputCls} />
-              <select value={form.category_id}
+              <select required value={form.category_id}
                 onChange={(e) => setForm((f) => ({ ...f, category_id: e.target.value }))}
                 className={inputCls}>
                 <option value="">Category</option>
