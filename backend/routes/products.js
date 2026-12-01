@@ -3,6 +3,7 @@ const fs       = require("fs");
 const path     = require("path");
 const slugify  = require("slugify");
 const db       = require("../config/db");
+const bcrypt   = require("bcryptjs");
 const { authenticate, adminOnly } = require("../middleware/auth");
 const upload   = require("../middleware/upload");
 
@@ -294,6 +295,59 @@ router.delete("/:productId/images/:imageId", authenticate, adminOnly, async (req
     res.json({ message: "Image removed" });
   } catch (err) {
     res.status(500).json({ error: "Failed to remove image" });
+  }
+});
+
+// ─── DELETE /api/products/:id/permanent — admin permanent delete ──
+router.delete("/:id/permanent", authenticate, adminOnly, async (req, res) => {
+  const { password } = req.body || {};
+  if (typeof password !== "string" || !password) {
+    return res.status(400).json({ error: "Current password is required." });
+  }
+
+  try {
+    const [[admin]] = await db.query(
+      "SELECT password_hash FROM users WHERE id = ? AND role = 'admin'",
+      [req.user.id]
+    );
+    if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
+      return res.status(403).json({ error: "Current password is incorrect." });
+    }
+
+    const [[product]] = await db.query("SELECT id FROM products WHERE id = ?", [req.params.id]);
+    if (!product) return res.status(404).json({ error: "Product not found." });
+
+    const [images] = await db.query(
+      "SELECT image_url FROM product_images WHERE product_id = ?",
+      [product.id]
+    );
+    const [result] = await db.query("DELETE FROM products WHERE id = ?", [product.id]);
+    if (!result.affectedRows) return res.status(404).json({ error: "Product not found." });
+
+    let imageCleanupFailed = false;
+    for (const { image_url } of images) {
+      const uploadPrefix = "/uploads/";
+      if (typeof image_url !== "string" || !image_url.startsWith(uploadPrefix)) continue;
+      const filename = image_url.slice(uploadPrefix.length);
+      if (!filename || path.basename(filename) !== filename) continue;
+
+      try {
+        await fs.promises.unlink(path.join(__dirname, "..", "uploads", filename));
+      } catch (err) {
+        if (err.code !== "ENOENT") {
+          console.error("Could not remove deleted product image:", err);
+          imageCleanupFailed = true;
+        }
+      }
+    }
+
+    res.json({
+      message: "Product permanently deleted.",
+      ...(imageCleanupFailed && { warning: "Some uploaded image files could not be removed." }),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Could not permanently delete product." });
   }
 });
 

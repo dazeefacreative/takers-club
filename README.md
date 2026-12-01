@@ -52,7 +52,7 @@ Brand name, contact email, phone, Instagram and shipping rules are in `frontend/
 | /admin/setup | One-time first-admin setup (needs ADMIN_SETUP_TOKEN) |
 | /admin/admins | Add, reset or remove admins |
 | /admin | Admin dashboard |
-| /admin/products | Manage products (caps sell by colour, everything else by size) |
+| /admin/products | Manage products (caps sell by colour, everything else by size; password required for permanent deletion) |
 | /admin/orders | Manage orders and clear transaction history (requires admin password) |
 | /admin/customers | Customers grouped by email from paid orders |
 | /admin/settings | Optional homepage hero video |

@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { Plus, Pencil, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Eye, EyeOff, Trash2 } from "lucide-react";
 import api from "@/lib/api";
 import { getImageUrl } from "@/lib/media";
 import { Reveal } from "@/app/components/motion/Reveal";
@@ -22,10 +22,28 @@ const dangerHoverVariants = {
   hover: { color: "#0a0a0a" },
 };
 
+const deleteHoverVariants = {
+  rest: { color: "#dc2626" },
+  hover: { color: "#991b1b" },
+};
+
 export default function AdminProductsPage() {
   useDocumentTitle("Admin · Products");
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading]   = useState(true);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteMessage, setDeleteMessage] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (!dialog) return;
+    if (deleteTarget && !dialog.open) dialog.showModal();
+    if (!deleteTarget && dialog.open) dialog.close();
+  }, [deleteTarget]);
 
   const load = () => {
     api.get("/admin/products")
@@ -38,6 +56,27 @@ export default function AdminProductsPage() {
   const toggleActive = async (id: number, current: boolean) => {
     await api.put(`/products/${id}`, { is_active: current ? 0 : 1 });
     load();
+  };
+
+  const permanentlyDelete = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const { data } = await api.delete(`/products/${target.id}/permanent`, {
+        data: { password: deletePassword },
+      });
+      setProducts((current) => current.filter((product) => product.id !== target.id));
+      setDeleteTarget(null);
+      setDeletePassword("");
+      setDeleteMessage(data.warning ? `${target.name} deleted. ${data.warning}` : `${target.name} permanently deleted.`);
+    } catch (err: any) {
+      setDeleteError(err.response?.data?.error || "Could not permanently delete product.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -98,6 +137,17 @@ export default function AdminProductsPage() {
                       initial="rest" whileHover="hover" whileTap={tapScaleSm} variants={dangerHoverVariants}>
                       {p.is_active ? <EyeOff size={14} /> : <Eye size={14} />}
                     </MotionButton>
+                    <MotionButton onClick={() => {
+                      setDeleteTarget(p);
+                      setDeletePassword("");
+                      setDeleteError("");
+                      setDeleteMessage("");
+                    }}
+                      title={`Permanently delete ${p.name}`}
+                      aria-label={`Permanently delete ${p.name}`}
+                      initial="rest" whileHover="hover" whileTap={tapScaleSm} variants={deleteHoverVariants}>
+                      <Trash2 size={14} />
+                    </MotionButton>
                   </div>
                 </motion.div>
               ))}
@@ -105,6 +155,44 @@ export default function AdminProductsPage() {
           </div>
         </Reveal>
       )}
+
+      {deleteMessage && <p role="status" className="text-green-700 text-xs mt-5">{deleteMessage}</p>}
+
+      <dialog ref={deleteDialogRef} aria-labelledby="delete-product-title" aria-describedby="delete-product-description"
+        onClose={() => {
+          setDeleteTarget(null);
+          setDeletePassword("");
+          setDeleteError("");
+        }}
+        onCancel={(event) => {
+          event.preventDefault();
+          if (!deleting) setDeleteTarget(null);
+        }}
+        className="fixed left-1/2 top-1/2 m-0 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-background p-6 text-foreground shadow-lg backdrop:bg-black/50">
+        <h2 id="delete-product-title" className="text-lg font-semibold">Permanently delete product?</h2>
+        <p id="delete-product-description" className="text-muted-foreground text-sm mt-2 mb-5">
+          This permanently removes <strong className="text-foreground">{deleteTarget?.name}</strong>, its stock, and uploaded images. Existing order history keeps its saved item details. Enter your admin password to continue.
+        </p>
+        <form onSubmit={permanentlyDelete}>
+          <label htmlFor="delete-product-password" className="block text-xs font-medium mb-2">
+            Current admin password
+          </label>
+          <input id="delete-product-password" type="password" required autoComplete="current-password"
+            value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)}
+            className="w-full border border-border px-3 py-2.5 text-[16px] md:text-sm bg-transparent focus:outline-none focus:border-foreground" />
+          {deleteError && <p role="alert" className="text-red-600 text-xs mt-3">{deleteError}</p>}
+          <div className="flex flex-col-reverse gap-2 mt-5 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setDeleteTarget(null)} disabled={deleting}
+              className="border border-border px-4 py-2 text-sm disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="submit" disabled={deleting || !deletePassword}
+              className="bg-red-600 text-white px-4 py-2 text-sm font-medium disabled:opacity-50">
+              {deleting ? "Deleting…" : "Permanently delete"}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }
