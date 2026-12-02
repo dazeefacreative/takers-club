@@ -97,10 +97,10 @@ export default function HomePage() {
           </motion.div>
         </div>
 
-        <div className="relative overflow-hidden bg-black min-h-[62vh] md:min-h-0 order-1 md:order-2">
+        <div className="relative overflow-hidden bg-black min-h-[80vh] md:min-h-0 order-1 md:order-2">
           {heroVideoUrl ? (
             <video key={heroVideoUrl} autoPlay muted loop playsInline poster={heroImage}
-              className="absolute inset-0 w-full h-full object-contain">
+              className="absolute inset-0 w-full h-full object-cover md:object-contain">
               <source src={getImageUrl(heroVideoUrl)} type={heroVideoUrl.endsWith(".mp4") ? "video/mp4" : "video/webm"} />
             </video>
           ) : (
